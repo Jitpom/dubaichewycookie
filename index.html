@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>木漏れ日 - Komorebi Kitchen Sim</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for warm, clean aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', 'Kiwi Maru', sans-serif;
+            background-color: #F7F5F0; /* Cream */
+            color: #222222; /* Charcoal */
+        }
+        .japanese-border {
+            border: 2px solid #222222;
+        }
+        .shoji-grid {
+            background-image: 
+                linear-gradient(to right, rgba(34,34,34,0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(34,34,34,0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        /* Custom animations */
+        @keyframes float-steam {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-60px) scale(1.3); opacity: 0; }
+        }
+        .steam-particle {
+            animation: float-steam 2s infinite ease-out;
+        }
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .lantern-sway {
+            animation: sway 4s ease-in-out infinite;
+            transform-origin: top center;
+        }
+        /* Perfect sweet spot pulse */
+        @keyframes pulse-perfect {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; filter: brightness(1.1); }
+        }
+        .perfect-pulse {
+            animation: pulse-perfect 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden select-none">
+
+    <!-- Top Navigation / Status Header -->
+    <header class="bg-[#222222] text-[#F7F5F0] px-4 md:px-8 py-3 flex flex-wrap justify-between items-center shadow-md border-b-4 border-[#D2B48C]">
+        <div class="flex items-center gap-3">
+            <div class="text-3xl">🏮</div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-wide">木漏れ日</h1>
+                <p class="text-[10px] md:text-xs text-[#FFB7C5] tracking-widest uppercase">Komorebi Cozy Kitchen</p>
+            </div>
+        </div>
+        
+        <!-- Stats Dashboard -->
+        <div class="flex items-center gap-4 md:gap-8 mt-2 md:mt-0 text-sm md:text-base">
+            <div class="flex items-center gap-1.5 bg-[#333] px-3 py-1 rounded-full border border-gray-700">
+                <span class="text-yellow-400">🪙</span>
+                <span class="font-bold text-[#F7F5F0]" id="stat-yen">¥500</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#333] px-3 py-1 rounded-full border border-gray-700">
+                <span class="text-[#FFB7C5]">🌸</span>
+                <span class="font-bold" id="stat-score">0 XP</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#BA0C2F] px-3.5 py-1 rounded-full text-white font-medium" id="season-badge">
+                <span id="stat-season">SPRING 🌸</span>
+            </div>
+            <!-- Audio Toggle -->
+            <button id="btn-audio" class="p-1.5 bg-[#444] rounded-full hover:bg-gray-600 transition-all text-xs">
+                🔊 Sound ON
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 shoji-grid relative">
+        
+        <!-- Floating seasonal particles container -->
+        <div id="particle-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+        <!-- LEFT COLUMN: Counter & Dining Room (5 Cols on large screen) -->
+        <section class="lg:col-span-5 flex flex-col gap-4 z-10">
+            <!-- Zen Banner / Instruction Display -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border-2 border-[#222222] relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-2 h-full bg-[#D2B48C]"></div>
+                <h3 class="text-xs uppercase tracking-wider text-gray-500 font-semibold mb-1 flex items-center gap-1.5">
+                    <span>💭</span> Master Chef Wisdom
+                </h3>
+                <p id="ui-message" class="text-sm text-[#222222] font-medium leading-relaxed">
+                    Welcome to your cozy counter space! Click an arriving customer below to start preparing their custom order.
+                </p>
+            </div>
+
+            <!-- The Counter Floor Plan (Isometric seating style) -->
+            <div class="bg-white p-4 md:p-6 rounded-2xl shadow-md border-4 border-[#222222] flex-1 flex flex-col justify-between min-h-[350px] relative">
+                <!-- Warm Hanging Lanterns decoration -->
+                <div class="absolute top-0 inset-x-0 flex justify-around pointer-events-none">
+                    <div class="lantern-sway flex flex-col items-center">
+                        <div class="w-1 h-8 bg-gray-800"></div>
+                        <div class="w-8 h-10 bg-[#FFB7C5] border-2 border-[#222222] rounded-full flex items-center justify-center text-[10px] font-bold">🏮</div>
+                    </div>
+                    <div class="lantern-sway flex flex-col items-center" style="animation-delay: -1.5s;">
+                        <div class="w-1.5 h-6 bg-gray-800"></div>
+                        <div class="w-9 h-11 bg-yellow-100 border-2 border-[#222222] rounded-lg flex items-center justify-center text-xs font-bold text-[#D2B48C]">茶</div>
+                    </div>
+                    <div class="lantern-sway flex flex-col items-center" style="animation-delay: -0.8s;">
+                        <div class="w-1 h-10 bg-gray-800"></div>
+                        <div class="w-8 h-10 bg-[#FFB7C5] border-2 border-[#222222] rounded-full flex items-center justify-center text-[10px] font-bold">🏮</div>
+                    </div>
+                </div>
+
+                <!-- Seating Title -->
+                <div class="text-center mt-8 mb-4">
+                    <span class="bg-[#222222] text-[#F7F5F0] px-3 py-1 text-xs rounded-full uppercase tracking-wider">Tatami Bar Seating</span>
+                </div>
+
+                <!-- 3 Counter Seats Grid -->
+                <div class="grid grid-cols-3 gap-3 md:gap-4 my-auto relative">
+                    <!-- Seat 1 -->
+                    <div id="seat-0" class="flex flex-col items-center p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#222222] cursor-pointer transition-all bg-stone-50/50 hover:bg-stone-50 active:scale-95" onclick="selectSeat(0)">
+                        <!-- Customer Content injected dynamically -->
+                    </div>
+
+                    <!-- Seat 2 -->
+                    <div id="seat-1" class="flex flex-col items-center p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#222222] cursor-pointer transition-all bg-stone-50/50 hover:bg-stone-50 active:scale-95" onclick="selectSeat(1)">
+                        <!-- Customer Content injected dynamically -->
+                    </div>
+
+                    <!-- Seat 3 -->
+                    <div id="seat-2" class="flex flex-col items-center p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#222222] cursor-pointer transition-all bg-stone-50/50 hover:bg-stone-50 active:scale-95" onclick="selectSeat(2)">
+                        <!-- Customer Content injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Wooden Dining Bar Counter Divider Graphic -->
+                <div class="w-full h-8 bg-[#D2B48C] rounded-lg border-2 border-[#222222] shadow-inner mt-4 flex items-center justify-around px-4">
+                    <div class="w-16 h-1 bg-amber-900/20 rounded"></div>
+                    <div class="w-24 h-1 bg-amber-900/20 rounded"></div>
+                    <div class="w-16 h-1 bg-amber-900/20 rounded"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Cozy Kitchen Work Bench (7 Cols on large screen) -->
+        <section class="lg:col-span-7 flex flex-col gap-6 z-10">
+            <!-- Active Workspace Board -->
+            <div class="bg-[#222222] text-[#F7F5F0] p-4 md:p-6 rounded-2xl shadow-xl border-4 border-[#D2B48C] flex-1 flex flex-col min-h-[450px]">
+                
+                <!-- Station Selector / Interactive Workspace Header -->
+                <div class="flex justify-between items-center border-b border-gray-700 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl" id="workspace-icon">🍳</span>
+                        <div>
+                            <h2 class="font-bold text-lg" id="workspace-title">Prep Station</h2>
+                            <p class="text-[10px] text-[#D2B48C]" id="workspace-subtitle">Choose a customer to begin crafting</p>
+                        </div>
+                    </div>
+                    <!-- Mode Quick Info -->
+                    <span class="text-xs bg-[#7CA05E] px-2.5 py-1 rounded text-[#F7F5F0] hidden font-semibold tracking-wider" id="active-tag">Cooking Mode</span>
+                </div>
+
+                <!-- Main Station Views Content (Dynamic Display) -->
+                <div class="flex-1 flex flex-col justify-between" id="station-container">
+                    
+                    <!-- IDLE VIEW (When no customer or station is actively being prepared) -->
+                    <div id="view-idle" class="flex-1 flex flex-col items-center justify-center text-center p-6">
+                        <div class="w-28 h-28 bg-[#333] border-2 border-[#D2B48C] rounded-full flex items-center justify-center text-5xl mb-4 animate-bounce" style="animation-duration: 3s">🥣</div>
+                        <h3 class="text-lg font-bold text-[#F7F5F0]">Kitchen is warm and ready!</h3>
+                        <p class="text-sm text-gray-400 max-w-sm mt-1">
+                            Click on a guest waiting at the counter to start preparing their meal. Good food takes warmth and precision.
+                        </p>
+                    </div>
+
+                    <!-- ACTIVE COOKING STATION: Ramen Boil Mini-Game -->
+                    <div id="view-ramen" class="hidden flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm text-[#FFB7C5] font-semibold">Step 1: Noodle Cooking Precision</span>
+                                <span class="text-xs text-gray-400">Target Sweet Spot: 4.0s - 6.0s</span>
+                            </div>
+                            <!-- Boiler Graphic / Visual indicator -->
+                            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 flex items-center justify-center gap-6 relative overflow-hidden">
+                                <!-- Steam Effect -->
+                                <div class="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex gap-4 pointer-events-none" id="steam-container">
+                                    <div class="steam-particle w-2 h-8 bg-gray-200/40 rounded-full"></div>
+                                    <div class="steam-particle w-3 h-10 bg-gray-200/40 rounded-full" style="animation-delay: 0.4s;"></div>
+                                    <div class="steam-particle w-1.5 h-6 bg-gray-200/40 rounded-full" style="animation-delay: 0.8s;"></div>
+                                </div>
+                                <div class="text-6xl" id="pot-emoji">🍲</div>
+                                <div>
+                                    <h4 class="font-bold text-[#F7F5F0]">Iron Ramen Pot</h4>
+                                    <p class="text-xs text-gray-400" id="boil-timer-txt">Pot is boiling hot. Click START below!</p>
+                                </div>
+                            </div>
+
+                            <!-- Rhythm Meter gauge -->
+                            <div class="mt-6 relative">
+                                <div class="w-full h-8 bg-[#F7F5F0] rounded-lg overflow-hidden border-2 border-stone-800 flex relative">
+                                    <!-- Bad Zone Left -->
+                                    <div class="w-[50%] bg-orange-200 border-r border-stone-800"></div>
+                                    <!-- Perfect Zone -->
+                                    <div class="w-[25%] bg-[#7CA05E] perfect-pulse border-r border-stone-800 flex items-center justify-center text-[10px] text-white font-bold">PERFECT (4s - 6s)</div>
+                                    <!-- Bad Zone Over -->
+                                    <div class="w-[25%] bg-red-300"></div>
+
+                                    <!-- Moving Needle Indicator -->
+                                    <div id="boil-needle" class="absolute top-0 bottom-0 w-1.5 bg-[#BA0C2F] shadow transition-all duration-75" style="left: 0%;"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-gray-400 mt-1">
+                                    <span>0.0s (Raw)</span>
+                                    <span>4.0s</span>
+                                    <span>6.0s</span>
+                                    <span>8.0s (Soggy)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mini game controls -->
+                        <div class="flex gap-3 mt-6">
+                            <button id="btn-boil-control" onclick="toggleBoil()" class="flex-1 bg-[#7CA05E] hover:bg-[#6b8c4e] text-white py-3 px-6 rounded-xl font-bold transition-all shadow-md transform active:scale-95 text-center">
+                                START BOILING
+                            </button>
+                            <button onclick="cancelActiveCooking()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded-xl text-xs text-gray-300 transition-all">
+                                Abort
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ACTIVE COOKING STATION: Matcha Tea Station (Fast Click Whisk) -->
+                    <div id="view-tea" class="hidden flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm text-[#7CA05E] font-semibold">Step 1: Energetic Whisking</span>
+                                <span class="text-xs text-gray-400">Rapidly tap button to whisk cozy froth!</span>
+                            </div>
+                            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 flex items-center justify-center gap-6">
+                                <div class="text-6xl animate-pulse" id="whisk-bowl">🍵</div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-[#F7F5F0]">Uji Matcha Bowl</h4>
+                                    <!-- Whisk Progress Bar -->
+                                    <div class="w-full bg-gray-700 rounded-full h-4 mt-2 overflow-hidden border border-gray-600">
+                                        <div id="whisk-bar" class="bg-[#7CA05E] h-full transition-all duration-100" style="width: 0%;"></div>
+                                    </div>
+                                    <div class="text-[10px] text-gray-400 mt-1 text-right" id="whisk-pct">Froth: 0%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mini game controls -->
+                        <div class="flex gap-3 mt-6">
+                            <button id="btn-whisk" onclick="tapWhisk()" class="flex-1 bg-[#7CA05E] hover:bg-[#6b8c4e] text-white py-4 px-6 rounded-xl font-bold transition-all shadow-md transform active:scale-90 text-center uppercase tracking-wider">
+                                🍵 WHISK TEA!
+                            </button>
+                            <button onclick="cancelActiveCooking()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded-xl text-xs text-gray-300 transition-all">
+                                Abort
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ACTIVE COOKING STATION: Mochi Shaping Station -->
+                    <div id="view-mochi" class="hidden flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm text-[#FFB7C5] font-semibold">Step 1: Dough Sculpting Touch</span>
+                                <span class="text-xs text-gray-400">Release directly on the high bar mark!</span>
+                            </div>
+                            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 flex items-center justify-center gap-6">
+                                <div class="text-6xl transition-all duration-200" id="mochi-scale-visual" style="transform: scale(1);">🌸</div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-[#F7F5F0]">Sakura Mochi Shaping</h4>
+                                    <p class="text-xs text-gray-400 mt-1">Hold the shape button to inflate dough to perfect size (Target: 80% - 95%)</p>
+                                </div>
+                            </div>
+
+                            <div class="w-full bg-gray-700 rounded-full h-5 mt-6 overflow-hidden border border-gray-600 relative">
+                                <div id="mochi-gauge" class="bg-[#FFB7C5] h-full transition-all duration-75" style="width: 0%;"></div>
+                                <div class="absolute right-[10%] top-0 bottom-0 w-[15%] bg-[#7CA05E]/40 border-l border-r border-[#7CA05E] flex items-center justify-center text-[9px] font-bold text-white">Target Zone</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 mt-6">
+                            <button id="btn-mochi-shape" onmousedown="startMochiShape()" onmouseup="endMochiShape()" ontouchstart="startMochiShape()" ontouchend="endMochiShape()" class="flex-1 bg-[#FFB7C5] hover:bg-[#ffa4b6] text-stone-900 py-4 px-6 rounded-xl font-bold transition-all shadow-md transform active:scale-95 text-center select-none">
+                                HOLD TO SHAPE DOUGH
+                            </button>
+                            <button onclick="cancelActiveCooking()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded-xl text-xs text-gray-300 transition-all">
+                                Abort
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ASSEMBLY & ASSEMBLY STEP -->
+                    <div id="view-assembly" class="hidden flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm text-[#D2B48C] font-semibold">Step 2: Add Masterful Garnishes</span>
+                                <span class="text-xs text-gray-400">Click toppings below to build the final dish</span>
+                            </div>
+                            
+                            <!-- Bowl Display Board -->
+                            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 min-h-[140px] flex flex-col items-center justify-center relative">
+                                <div class="text-6xl mb-2" id="assembly-bowl">🍜</div>
+                                <div class="flex gap-1 flex-wrap justify-center text-xs" id="assembled-layers-tags">
+                                    <!-- Layer badges will spawn here -->
+                                </div>
+                            </div>
+
+                            <!-- Available garnishes list depending on recipe -->
+                            <div class="mt-4">
+                                <p class="text-xs text-gray-400 mb-2">Available Toppings Bench:</p>
+                                <div class="grid grid-cols-4 gap-2" id="garnish-bench-options">
+                                    <!-- Toppings buttons rendered depending on active food craft -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Deliver & Wrap Controls -->
+                        <div class="flex gap-3 mt-6">
+                            <button onclick="submitDish()" class="flex-1 bg-[#D2B48C] hover:bg-[#c6a275] text-stone-900 py-3 px-6 rounded-xl font-bold transition-all shadow-md transform active:scale-95 text-center">
+                                SERVE MASTERPIECE
+                            </button>
+                            <button onclick="cancelActiveCooking()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded-xl text-xs text-gray-300 transition-all">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Shop & Recipes Accordion Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Recipe/Seasonal Info Box -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border-2 border-[#222222]">
+                    <h3 class="font-bold text-sm text-[#222222] border-b pb-1.5 mb-2 flex items-center gap-1.5">
+                        <span>📖</span> Cozy Menu
+                    </h3>
+                    <div class="space-y-2 text-xs text-gray-600" id="recipes-list-display">
+                        <!-- Filled by script -->
+                    </div>
+                </div>
+
+                <!-- Upgrades Board Box -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border-2 border-[#222222]">
+                    <h3 class="font-bold text-sm text-[#222222] border-b pb-1.5 mb-2 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5">🪙 Zen Upgrades</span>
+                        <span class="text-[10px] text-gray-400">Boost Izakaya</span>
+                    </h3>
+                    <div class="space-y-2" id="upgrades-list-display">
+                        <!-- Filled dynamically by script -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Simple Custom Modal dialog to replace Window Alert -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white max-w-sm w-full rounded-2xl border-4 border-[#222222] p-6 shadow-2xl transform scale-95 transition-all">
+            <div class="text-center">
+                <div id="modal-icon" class="text-5xl mb-3">🌸</div>
+                <h3 id="modal-title" class="text-lg font-bold text-stone-900 mb-2">Notification</h3>
+                <p id="modal-message" class="text-sm text-gray-600 mb-6">Message goes here.</p>
+                <button onclick="closeModal()" class="w-full bg-[#222222] hover:bg-[#333] text-[#F7F5F0] py-2.5 rounded-xl font-bold tracking-wide transition-all">
+                    Okay, Chef!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cozy Background Ambient Footer -->
+    <footer class="bg-stone-100 text-stone-500 py-4 text-center text-xs mt-auto border-t border-stone-200">
+        <p>© 2026 木漏れ日 (Komorebi Kitchen) • Savor the warm moments.</p>
+    </footer>
+
+    <!-- Audio Synthesis and Game Logic Script -->
+    <script>
+        // --- GAME DESIGN AND CONFIG ---
+        const SEASONS = {
+            SPRING: { name: "SPRING 🌸", color: "#FFB7C5", emoji: "🌸", ingredient: "Sakura Blossom" },
+            SUMMER: { name: "SUMMER 🌊", color: "#6BA4FF", emoji: "🌊", ingredient: "Cold Citrus" },
+            AUTUMN: { name: "AUTUMN 🍁", color: "#D97706", emoji: "🍁", ingredient: "Shitake Mushroom" },
+            WINTER: { name: "WINTER ❄️", color: "#93C5FD", emoji: "❄️", ingredient: "Winter Ginger" }
+        };
+
+        const RECIPES = {
+            ramen: {
+                id: "ramen",
+                name: "Shoyu Ramen",
+                emoji: "🍜",
+                station: "ramen",
+                baseYen: 150,
+                ingredients: ["Shoyu Broth", "Chashu Pork", "Green Onion"],
+                unlocked: true,
+                cost: 0
+            },
+            matcha: {
+                id: "matcha",
+                name: "Uji Matcha Latte",
+                emoji: "🍵",
+                station: "tea",
+                baseYen: 180,
+                ingredients: ["Whisked Foam", "Hot Milk", "Sweet Syrup"],
+                unlocked: false,
+                cost: 150
+            },
+            mochi: {
+                id: "mochi",
+                name: "Sakura Mochi",
+                emoji: "🍡",
+                station: "mochi",
+                baseYen: 220,
+                ingredients: ["Shaped Paste", "Adzuki Beans", "Sakura Leaf"],
+                unlocked: false,
+                cost: 300
+            }
+        };
+
+        const CUSTOMER_TYPES = {
+            Student: { decayMultiplier: 1.0, tipBonus: 10, bonusMsg: "Thanks for the discount! 🎒" },
+            Salaryman: { decayMultiplier: 1.4, tipBonus: 30, bonusMsg: "Quick and delicious. Back to work! 💼" },
+            "Food Blogger": { decayMultiplier: 2.2, tipBonus: 60, bonusMsg: "Wow! The steam texture makes an amazing post! 📸" }
+        };
+
+        const CUSTOMER_NAMES = ["Yuki", "Hiro", "Aoi", "Sakura", "Kenji", "Taro", "Mami", "Ren", "Hana"];
+
+        // State variables
+        let score = 0;
+        let yen = 300;
+        let currentSeasonKey = "SPRING";
+        let seats = [null, null, null]; // 3 Seating slots
+        let activeSeatIndex = null;     // Seat actively being cooked/prepped for
+
+        // Active mini-game tracking
+        let cookingTimer = 0.0;
+        let activeBoilState = "IDLE"; // IDLE, BOILING, DONE
+        let boilInterval = null;
+        let boilSpeedMultiplier = 1.0; // Upgradeable
+
+        // Tea Whisk state
+        let whiskProgress = 0;
+        
+        // Mochi hold state
+        let mochiGauge = 0;
+        let mochiActive = false;
+        let mochiInterval = null;
+
+        // Assembly states
+        let assembledLayers = [];
+
+        // Upgrades Inventory
+        let upgrades = {
+            potSpeed: { name: "Golden Boiler Pot", desc: "+30% Boiling accuracy", cost: 120, level: 0, max: 3 },
+            lanterns: { name: "Warm Izakaya Lanterns", desc: "Guests lose patience 25% slower", cost: 180, level: 0, max: 3 },
+            tatami: { name: "Polished Tatami Mats", desc: "+20% Base tips on serving", cost: 250, level: 0, max: 2 }
+        };
+
+        // Audio System State
+        let audioCtx = null;
+        let soundOn = true;
+
+        // --- AUDIO SYNTHESIS USING WEB AUDIO API ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSynthSound(type) {
+            if (!soundOn) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                
+                if (type === "bell") { // Customer arrival
+                    let osc1 = audioCtx.createOscillator();
+                    let osc2 = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    
+                    osc1.type = "sine";
+                    osc1.frequency.setValueAtTime(1200, now);
+                    osc1.frequency.exponentialRampToValueAtTime(1500, now + 0.1);
+                    
+                    osc2.type = "sine";
+                    osc2.frequency.setValueAtTime(800, now);
+                    
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc1.start();
+                    osc2.start();
+                    osc1.stop(now + 0.6);
+                    osc2.stop(now + 0.6);
+                } 
+                else if (type === "bubble") { // Boil start/cooking
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(150 + Math.random() * 50, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.15);
+                    
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start();
+                    osc.stop(now + 0.15);
+                } 
+                else if (type === "success") { // Serve success chime
+                    let notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                    notes.forEach((freq, idx) => {
+                        let osc = audioCtx.createOscillator();
+                        let gain = audioCtx.createGain();
+                        
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                        
+                        gain.gain.setValueAtTime(0.1, now + idx * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.3);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.start(now + idx * 0.1);
+                        osc.stop(now + idx * 0.1 + 0.3);
+                    });
+                } 
+                else if (type === "fail") { // Bad dish buzzer
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.4);
+                    
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start();
+                    osc.stop(now + 0.45);
+                }
+                else if (type === "whisk") { // Soft friction scrape
+                    let bufferSize = audioCtx.sampleRate * 0.1;
+                    let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    let data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    let noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+                    
+                    let filter = audioCtx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.value = 800;
+                    
+                    let gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    noise.start();
+                }
+            } catch (e) {
+                console.log("Audio play blocked/failed:", e);
+            }
+        }
+
+        // --- CUSTOM MODAL HANDLERS ---
+        function showModal(title, msg, icon = "🌸") {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = msg;
+            document.getElementById('modal-icon').innerText = icon;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // --- PARTICLE EMITTERS (Seasonal Atmosphere) ---
+        function spawnSeasonalParticles() {
+            const container = document.getElementById('particle-container');
+            container.innerHTML = ''; // clear
+            
+            const season = SEASONS[currentSeasonKey];
+            const maxParticles = 15;
+            
+            for(let i=0; i < maxParticles; i++) {
+                let particle = document.createElement('div');
+                particle.className = 'absolute pointer-events-none text-xl transition-all duration-1000 opacity-60';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                particle.innerText = season.emoji;
+                
+                // slow float animation custom
+                particle.style.transition = `all ${Math.random() * 10 + 8}s linear`;
+                container.appendChild(particle);
+
+                // Start gentle movement loop
+                setTimeout(() => {
+                    moveParticle(particle);
+                }, 100);
+            }
+        }
+
+        function moveParticle(elm) {
+            if(!elm || !elm.parentNode) return;
+            elm.style.left = Math.random() * 100 + '%';
+            elm.style.top = Math.random() * 100 + '%';
+            elm.style.transform = `rotate(${Math.random() * 360}deg)`;
+            
+            setTimeout(() => moveParticle(elm), Math.random() * 8000 + 4000);
+        }
+
+        // --- CUSTOMER LOGIC & ARRIVAL ---
+        class CustomerInstance {
+            constructor() {
+                this.name = CUSTOMER_NAMES[Math.floor(Math.random() * CUSTOMER_NAMES.length)];
+                
+                // Pick unlocked recipe randomly
+                let unlockedRecipes = Object.values(RECIPES).filter(r => r.unlocked);
+                let selectedRecipe = unlockedRecipes[Math.floor(Math.random() * unlockedRecipes.length)];
+                
+                this.recipe = selectedRecipe;
+                this.orderName = selectedRecipe.name;
+                this.orderEmoji = selectedRecipe.emoji;
+                
+                // Assign random customer type
+                let types = Object.keys(CUSTOMER_TYPES);
+                this.type = types[Math.floor(Math.random() * types.length)];
+                this.patience = 100.0;
+                this.state = "WAITING"; // WAITING, EATING, LEAVING
+                this.qualityResult = null;
+            }
+
+            update(dt) {
+                if (this.state === "WAITING") {
+                    // Patient reduction modified by type and lanterns upgrade
+                    let lanternBuff = 1.0 - (upgrades.lanterns.level * 0.25);
+                    let decay = 1.8 * CUSTOMER_TYPES[this.type].decayMultiplier * lanternBuff;
+                    this.patience -= decay * dt;
+                    if (this.patience <= 0) {
+                        this.patience = 0;
+                        this.state = "LEAVING";
+                    }
+                }
+            }
+        }
+
+        // Check and spawn new customer
+        function checkAndSpawnCustomers() {
+            for (let i = 0; i < seats.length; i++) {
+                if (seats[i] === null) {
+                    // 15% chance to spawn if empty
+                    if (Math.random() < 0.25) {
+                        seats[i] = new CustomerInstance();
+                        playSynthSound("bell");
+                        updateLog(`Guest ${seats[i].name} (${seats[i].type}) sat at counter Seat ${i+1}! Wants ${seats[i].orderEmoji} ${seats[i].orderName}.`);
+                    }
+                }
+            }
+            renderSeats();
+        }
+
+        // Render counters
+        function renderSeats() {
+            for (let i = 0; i < seats.length; i++) {
+                const container = document.getElementById(`seat-${i}`);
+                const guest = seats[i];
+                
+                // Highlight active cook seat
+                let borderStyle = (activeSeatIndex === i) ? "border-[#7CA05E] bg-green-50/50" : "";
+
+                if (!guest) {
+                    container.className = `flex flex-col items-center p-3 rounded-xl border-2 border-dashed border-stone-300 hover:border-[#222222] cursor-pointer transition-all bg-stone-50/20 active:scale-95 ${borderStyle}`;
+                    container.innerHTML = `
+                        <div class="w-12 h-12 rounded-full border border-stone-300 flex items-center justify-center text-stone-300 text-lg">🍵</div>
+                        <span class="text-[10px] text-stone-400 mt-2">Seat ${i + 1} Empty</span>
+                        <span class="text-[9px] text-gray-400">Waiting...</span>
+                    `;
+                } else if (guest.state === "LEAVING") {
+                    container.className = `flex flex-col items-center p-3 rounded-xl border-2 border-[#BA0C2F] bg-red-50 cursor-pointer transition-all ${borderStyle}`;
+                    container.innerHTML = `
+                        <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-700 font-bold text-xl">💢</div>
+                        <span class="text-xs font-bold text-red-700 mt-2">${guest.name}</span>
+                        <span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded mt-1">GAVE UP</span>
+                    `;
+                    // Automatically clear after a few seconds
+                    setTimeout(() => {
+                        if (seats[i] && seats[i].state === "LEAVING") {
+                            seats[i] = null;
+                            if (activeSeatIndex === i) cancelActiveCooking();
+                            renderSeats();
+                        }
+                    }, 3000);
+                } else if (guest.state === "EATING") {
+                    container.className = `flex flex-col items-center p-3 rounded-xl border-2 border-[#7CA05E] bg-green-50/40 cursor-default transition-all ${borderStyle}`;
+                    container.innerHTML = `
+                        <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-3xl animate-bounce">😋</div>
+                        <span class="text-xs font-bold mt-2">${guest.name}</span>
+                        <span class="text-[9px] bg-[#7CA05E] text-white px-1.5 py-0.5 rounded mt-1">EATING...</span>
+                    `;
+                } else {
+                    // WAITING state
+                    let colorBadge = "bg-[#222222]";
+                    if (guest.type === "Food Blogger") colorBadge = "bg-[#BA0C2F]";
+                    else if (guest.type === "Student") colorBadge = "bg-[#7CA05E]";
+
+                    // Patience gauge calculations
+                    let patiencePct = Math.max(0, Math.min(100, guest.patience));
+                    let gaugeColor = patiencePct > 40 ? "bg-[#7CA05E]" : "bg-[#BA0C2F]";
+
+                    container.className = `flex flex-col items-center p-3 rounded-xl border-2 border-stone-800 bg-white shadow-sm cursor-pointer hover:shadow-md transition-all ${borderStyle}`;
+                    container.innerHTML = `
+                        <div class="relative">
+                            <div class="w-12 h-12 rounded-full bg-stone-100 border-2 border-[#222222] flex items-center justify-center text-2xl">👤</div>
+                            <div class="absolute -top-1.5 -right-1.5 bg-[#D2B48C] border border-[#222222] rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold shadow-sm">
+                                ${guest.orderEmoji}
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-stone-800 mt-2">${guest.name}</span>
+                        <span class="text-[9px] text-white px-1.5 rounded ${colorBadge}">${guest.type}</span>
+                        
+                        <!-- Patience bar -->
+                        <div class="w-full bg-gray-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                            <div class="h-full ${gaugeColor}" style="width: ${patiencePct}%"></div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Click handler to select seat
+        function selectSeat(index) {
+            let guest = seats[index];
+            if (!guest) {
+                updateLog(`Counter seat ${index + 1} is currently empty. Patience, another guest will visit shortly.`);
+                return;
+            }
+
+            if (guest.state === "EATING" || guest.state === "LEAVING") {
+                return; // Can't cook for someone eating or already left
+            }
+
+            // Un-highlight previous cooking step, set new active seat
+            activeSeatIndex = index;
+            renderSeats();
+
+            // Set up Workspace Panel for this customer's recipe
+            setupActiveStation(guest.recipe);
+        }
+
+        // --- ACTIVE KITCHEN STATION CONTROL ---
+        function setupActiveStation(recipe) {
+            // Un-hide workspace titles & indicators
+            document.getElementById('workspace-icon').innerText = recipe.emoji;
+            document.getElementById('workspace-title').innerText = recipe.name;
+            document.getElementById('workspace-subtitle').innerText = `Step 1: Prep the main ingredient base`;
+            document.getElementById('active-tag').classList.remove('hidden');
+
+            // Hide all sub-views first
+            document.getElementById('view-idle').classList.add('hidden');
+            document.getElementById('view-ramen').classList.add('hidden');
+            document.getElementById('view-tea').classList.add('hidden');
+            document.getElementById('view-mochi').classList.add('hidden');
+            document.getElementById('view-assembly').classList.add('hidden');
+
+            // Reset state trackers
+            cookingTimer = 0.0;
+            activeBoilState = "IDLE";
+            whiskProgress = 0;
+            mochiGauge = 0;
+            assembledLayers = [];
+
+            // Display appropriate sub-station view
+            if (recipe.station === "ramen") {
+                document.getElementById('view-ramen').classList.remove('hidden');
+                document.getElementById('boil-needle').style.left = "0%";
+                document.getElementById('boil-timer-txt').innerText = "Press spacebar or the START button to boil!";
+                document.getElementById('btn-boil-control').innerText = "START BOILING";
+                document.getElementById('pot-emoji').innerText = "🍲";
+            } 
+            else if (recipe.station === "tea") {
+                document.getElementById('view-tea').classList.remove('hidden');
+                document.getElementById('whisk-bar').style.width = "0%";
+                document.getElementById('whisk-pct').innerText = "Froth: 0%";
+                document.getElementById('whisk-bowl').innerText = "🍵";
+            }
+            else if (recipe.station === "mochi") {
+                document.getElementById('view-mochi').classList.remove('hidden');
+                document.getElementById('mochi-gauge').style.width = "0%";
+                document.getElementById('mochi-scale-visual').style.transform = "scale(1)";
+            }
+        }
+
+        function cancelActiveCooking() {
+            activeSeatIndex = null;
+            clearInterval(boilInterval);
+            clearInterval(mochiInterval);
+            boilInterval = null;
+            mochiInterval = null;
+            activeBoilState = "IDLE";
+            mochiActive = false;
+
+            document.getElementById('workspace-icon').innerText = "🍳";
+            document.getElementById('workspace-title').innerText = "Prep Station";
+            document.getElementById('workspace-subtitle').innerText = "Select a guest to begin crafting";
+            document.getElementById('active-tag').classList.add('hidden');
+
+            document.getElementById('view-idle').classList.remove('hidden');
+            document.getElementById('view-ramen').classList.add('hidden');
+            document.getElementById('view-tea').classList.add('hidden');
+            document.getElementById('view-mochi').classList.add('hidden');
+            document.getElementById('view-assembly').classList.add('hidden');
+            renderSeats();
+        }
+
+        // Mini-Game 1: Ramen Boil (Interval-driven precision stopper)
+        function toggleBoil() {
+            if (activeBoilState === "IDLE") {
+                // Start boil
+                activeBoilState = "BOILING";
+                cookingTimer = 0.0;
+                document.getElementById('btn-boil-control').innerText = "STOP (AT PERFECT WINDOW)";
+                document.getElementById('btn-boil-control').className = "flex-1 bg-[#BA0C2F] hover:bg-red-800 text-white py-3 px-6 rounded-xl font-bold transition-all shadow-md transform active:scale-95 text-center";
+                document.getElementById('pot-emoji').innerText = "🧼";
+                
+                // Boil speed helper
+                let speedDiv = 1.0 + (upgrades.potSpeed.level * 0.3); // Golden pot improves timing feedback
+
+                boilInterval = setInterval(() => {
+                    cookingTimer += (0.05 * speedDiv);
+                    
+                    // Update visuals
+                    let pct = (cookingTimer / 8.0) * 100;
+                    if (pct > 100) pct = 100;
+                    document.getElementById('boil-needle').style.left = `${pct}%`;
+                    document.getElementById('boil-timer-txt').innerText = `Boiling: ${cookingTimer.toFixed(2)}s (Target: 4.0s - 6.0s)`;
+
+                    // Gentle sizzle bubble sound dynamically generated
+                    if (Math.random() < 0.4) playSynthSound("bubble");
+
+                    // Overboiled completely fail check
+                    if (cookingTimer >= 8.0) {
+                        finishBoil(false);
+                    }
+                }, 50);
+
+            } else if (activeBoilState === "BOILING") {
+                finishBoil(true);
+            }
+        }
+
+        function finishBoil(stoppedInTime) {
+            clearInterval(boilInterval);
+            boilInterval = null;
+            activeBoilState = "DONE";
+
+            let rating = "POOR";
+            let ingredientName = "Overcooked/Soggy Noodles";
+
+            if (stoppedInTime) {
+                if (cookingTimer >= 4.0 && cookingTimer <= 6.0) {
+                    rating = "PERFECT";
+                    ingredientName = "Perfect Al Dente Noodles";
+                } else if (cookingTimer < 4.0) {
+                    rating = "UNDERCOOKED";
+                    ingredientName = "Firm Noodles (Undercooked)";
+                }
+            } else {
+                rating = "RUINED";
+                ingredientName = "Charred Mush Noodles";
+            }
+
+            // Proceed directly to garnish assembly with the prepped ingredient
+            proceedToAssembly(rating, ingredientName);
+        }
+
+        // Mini-Game 2: Whisking Tea (Click tracking)
+        function tapWhisk() {
+            if (whiskProgress < 100) {
+                whiskProgress += 6;
+                playSynthSound("whisk");
+                if (whiskProgress > 100) whiskProgress = 100;
+
+                // Update Visuals
+                document.getElementById('whisk-bar').style.width = `${whiskProgress}%`;
+                document.getElementById('whisk-pct').innerText = `Froth: ${whiskProgress}%`;
+                
+                // Rotational wiggle to visual bowl
+                let angle = (whiskProgress % 4 === 0) ? -5 : 5;
+                document.getElementById('whisk-bowl').style.transform = `rotate(${angle}deg)`;
+
+                if (whiskProgress >= 100) {
+                    setTimeout(() => {
+                        proceedToAssembly("PERFECT", "Silky Whisked Matcha Foam");
+                    }, 400);
+                }
+            }
+        }
+
+        // Mini-Game 3: Mochi Sculpting
+        function startMochiShape() {
+            if (mochiInterval) return;
+            mochiActive = true;
+            mochiGauge = 0;
+            
+            mochiInterval = setInterval(() => {
+                if (mochiGauge < 100) {
+                    mochiGauge += 1.8;
+                    if (mochiGauge > 100) mochiGauge = 100;
+                    
+                    document.getElementById('mochi-gauge').style.width = `${mochiGauge}%`;
+                    
+                    // Inflate scale
+                    let scale = 1.0 + (mochiGauge / 100) * 0.4;
+                    document.getElementById('mochi-scale-visual').style.transform = `scale(${scale})`;
+
+                    if (Math.random() < 0.25) playSynthSound("whisk");
+                }
+            }, 30);
+        }
+
+        function endMochiShape() {
+            if (!mochiActive) return;
+            clearInterval(mochiInterval);
+            mochiInterval = null;
+            mochiActive = false;
+
+            // Target zone is between 80% and 95%
+            let rating = "POOR";
+            let ingredientName = "Deformed Mochi Dough";
+
+            if (mochiGauge >= 80 && mochiGauge <= 95) {
+                rating = "PERFECT";
+                ingredientName = "Delicate Rounded Rice Cake";
+            } else if (mochiGauge < 80) {
+                rating = "UNDERCOOKED"; // Too small
+                ingredientName = "Tiny Hard Dough Ball";
+            } else {
+                rating = "RUINED"; // Too massive/exploded
+                ingredientName = "Sticky Splattered Mochi";
+            }
+
+            proceedToAssembly(rating, ingredientName);
+        }
+
+        // Assembly Transition
+        function proceedToAssembly(qualityRating, coreIngredient) {
+            document.getElementById('view-ramen').classList.add('hidden');
+            document.getElementById('view-tea').classList.add('hidden');
+            document.getElementById('view-mochi').classList.add('hidden');
+            document.getElementById('view-assembly').classList.remove('hidden');
+
+            document.getElementById('workspace-subtitle').innerText = `Step 2: Garnish and Assemble`;
+
+            // Setup primary ingredient from mini-game step
+            assembledLayers = [ { name: coreIngredient, quality: qualityRating } ];
+            
+            // Set main icon
+            let activeGuest = seats[activeSeatIndex];
+            document.getElementById('assembly-bowl').innerText = activeGuest.recipe.emoji;
+
+            // Render bench ingredients
+            const bench = document.getElementById('garnish-bench-options');
+            bench.innerHTML = '';
+
+            // Get list of standard recipe ingredients
+            let items = [...activeGuest.recipe.ingredients];
+            
+            // Push dynamic seasonal special!
+            let seasonalSpecial = SEASONS[currentSeasonKey].ingredient;
+            items.push(seasonalSpecial);
+
+            items.forEach(item => {
+                let btn = document.createElement('button');
+                btn.className = "bg-stone-700 hover:bg-stone-600 active:scale-95 text-stone-100 text-[11px] p-2.5 rounded-lg border border-stone-600 transition-all text-center leading-tight font-medium";
+                btn.innerText = `+ ${item}`;
+                btn.onclick = () => addGarnish(item);
+                bench.appendChild(btn);
+            });
+
+            renderAssemblyBowl();
+        }
+
+        function addGarnish(name) {
+            if (assembledLayers.length >= 5) {
+                updateLog("Bowl is overflowing with garnish! Ready to serve.");
+                return;
+            }
+            playSynthSound("bubble");
+            assembledLayers.push({ name: name, quality: "PERFECT" });
+            renderAssemblyBowl();
+        }
+
+        function renderAssemblyBowl() {
+            const list = document.getElementById('assembled-layers-tags');
+            list.innerHTML = '';
+            
+            assembledLayers.forEach((layer, idx) => {
+                let badge = document.createElement('span');
+                let color = idx === 0 ? 'bg-[#7CA05E] text-white' : 'bg-gray-700 text-stone-200';
+                
+                // Show rating warning if bad base
+                let extra = "";
+                if (idx === 0 && layer.quality !== "PERFECT") {
+                    extra = ` (${layer.quality})`;
+                    color = "bg-[#BA0C2F] text-white animate-pulse";
+                }
+
+                badge.className = `${color} px-2 py-1 rounded text-[10px] font-bold`;
+                badge.innerText = `${layer.name}${extra}`;
+                list.appendChild(badge);
+            });
+        }
+
+        // SUBMIT & EVALUATE FINAL DISH
+        function submitDish() {
+            if (activeSeatIndex === null) return;
+            
+            let guest = seats[activeSeatIndex];
+            let baseIngredient = assembledLayers[0]; // Cooked base
+            
+            // Scoring math
+            let qualityScore = 100;
+            if (baseIngredient.quality === "UNDERCOOKED") qualityScore = 60;
+            if (baseIngredient.quality === "RUINED" || baseIngredient.quality === "POOR") qualityScore = 20;
+
+            // Check if user missed main garnishes
+            let missedCount = 0;
+            let targetGarnishes = guest.recipe.ingredients;
+            targetGarnishes.forEach(g => {
+                let found = assembledLayers.some(l => l.name === g);
+                if (!found) {
+                    missedCount++;
+                    qualityScore -= 20;
+                }
+            });
+
+            // Did they include the special seasonal item? (Bonus!)
+            let seasonalSpecial = SEASONS[currentSeasonKey].ingredient;
+            let hasSeasonalBonus = assembledLayers.some(l => l.name === seasonalSpecial);
+            if (hasSeasonalBonus) {
+                qualityScore += 25;
+            }
+
+            qualityScore = Math.max(10, qualityScore);
+
+            // Determine Quality label
+            let finalRatingText = "⭐ Normal";
+            let payMod = 1.0;
+            
+            if (qualityScore >= 110) {
+                finalRatingText = "⭐⭐⭐ Masterpiece (Seasonal)";
+                payMod = 1.6;
+                playSynthSound("success");
+            } else if (qualityScore >= 90) {
+                finalRatingText = "⭐⭐ Perfect Gourmet";
+                payMod = 1.3;
+                playSynthSound("success");
+            } else if (qualityScore < 50) {
+                finalRatingText = "⭐ Disappointing Meal";
+                payMod = 0.4;
+                playSynthSound("fail");
+            } else {
+                playSynthSound("success");
+            }
+
+            // Pay formula: baseYen * quality + seat tatami upgrade modifier
+            let tatamiBonus = 1.0 + (upgrades.tatami.level * 0.20);
+            let earnedYen = Math.floor(guest.recipe.baseYen * payMod * tatamiBonus);
+            
+            // Tip bonus depending on customer patience and type
+            let tip = Math.floor((guest.patience / 100) * CUSTOMER_TYPES[guest.type].tipBonus);
+            let totalProfit = earnedYen + tip;
+
+            // Process economic updates
+            yen += totalProfit;
+            let earnedXP = Math.floor(qualityScore / 10);
+            score += earnedXP;
+
+            // Modal/Notification display
+            let detailMsg = `Served ${guest.recipe.emoji} ${guest.orderName} to ${guest.name}. \nQuality: ${finalRatingText} (Score: ${qualityScore})\nEarned: ¥${earnedYen} Base + ¥${tip} Tip.\n"${CUSTOMER_TYPES[guest.type].bonusMsg}"`;
+            
+            showModal("Dish Served!", detailMsg, guest.recipe.emoji);
+            updateLog(`Chef served ${guest.name}: Quality ${finalRatingText}. Earned ¥${totalProfit}.`);
+
+            // Animate eating process
+            guest.state = "EATING";
+            renderSeats();
+
+            let targetIndex = activeSeatIndex;
+            setTimeout(() => {
+                // Clear seat completely after eating
+                if (seats[targetIndex] && seats[targetIndex].state === "EATING") {
+                    seats[targetIndex] = null;
+                    renderSeats();
+                }
+            }, 5000);
+
+            // Close workspace
+            cancelActiveCooking();
+            updateUI();
+        }
+
+        // --- UPGRADES SHOP CONTROLLER ---
+        function renderUpgrades() {
+            const list = document.getElementById('upgrades-list-display');
+            list.innerHTML = '';
+
+            Object.keys(upgrades).forEach(key => {
+                let up = upgrades[key];
+                let isMax = up.level >= up.max;
+                let btnText = isMax ? "Max Level" : `¥${up.cost} Buy`;
+                let disabledClass = isMax ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed" : "bg-stone-900 text-[#F7F5F0] hover:bg-stone-800 active:scale-95";
+
+                let row = document.createElement('div');
+                row.className = "flex justify-between items-center p-2 rounded bg-stone-50 border border-stone-200 text-xs";
+                row.innerHTML = `
+                    <div class="flex-1 pr-2">
+                        <div class="font-bold text-[#222222]">${up.name} <span class="text-[10px] text-amber-700">(Lvl ${up.level}/${up.max})</span></div>
+                        <div class="text-[10px] text-gray-500">${up.desc}</div>
+                    </div>
+                    <button onclick="buyUpgrade('${key}')" class="px-2.5 py-1.5 rounded font-bold border border-transparent transition-all ${disabledClass}">
+                        ${btnText}
+                    </button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function buyUpgrade(key) {
+            let up = upgrades[key];
+            if (up.level >= up.max) return;
+
+            if (yen >= up.cost) {
+                yen -= up.cost;
+                up.level++;
+                up.cost = Math.floor(up.cost * 1.5); // Inflation scale
+
+                playSynthSound("success");
+                showModal("Upgrade Complete!", `You upgraded ${up.name} to Level ${up.level}!`, "✨");
+                updateLog(`Purchased ${up.name} Upgrade.`);
+                updateUI();
+            } else {
+                playSynthSound("fail");
+                showModal("Not Enough Funds", `You need ¥${up.cost} to buy this upgrade. Keep cooking!`, "🪙");
+            }
+        }
+
+        // Unlock Menu Items Shop
+        function renderRecipes() {
+            const list = document.getElementById('recipes-list-display');
+            list.innerHTML = '';
+
+            Object.keys(RECIPES).forEach(key => {
+                let rec = RECIPES[key];
+                let row = document.createElement('div');
+                row.className = "p-2 rounded bg-stone-50 border border-stone-200 flex justify-between items-center";
+
+                if (rec.unlocked) {
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">${rec.emoji}</span>
+                            <div>
+                                <span class="font-bold text-stone-800 text-xs">${rec.name}</span>
+                                <span class="block text-[9px] text-gray-400">Yields ¥${rec.baseYen} base</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] bg-green-100 text-[#7CA05E] px-1.5 py-0.5 rounded font-bold uppercase">Active</span>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2 opacity-60">
+                            <span class="text-xl">${rec.emoji}</span>
+                            <div>
+                                <span class="font-bold text-stone-800 text-xs">${rec.name} (Locked)</span>
+                                <span class="block text-[9px] text-gray-400">Costs ¥${rec.cost} to unlock</span>
+                            </div>
+                        </div>
+                        <button onclick="unlockRecipe('${key}')" class="bg-stone-900 hover:bg-stone-800 text-white text-[10px] px-2.5 py-1 rounded font-bold transition-all">
+                            ¥${rec.cost} Unlock
+                        </button>
+                    `;
+                }
+                list.appendChild(row);
+            });
+        }
+
+        function unlockRecipe(key) {
+            let rec = RECIPES[key];
+            if (rec.unlocked) return;
+
+            if (yen >= rec.cost) {
+                yen -= rec.cost;
+                rec.unlocked = true;
+
+                playSynthSound("success");
+                showModal("New Recipe Unlocked!", `You can now prepare cozy ${rec.emoji} ${rec.name}! Guests will start ordering it.`, "🍲");
+                updateLog(`Unlocked ${rec.name} recipe.`);
+                updateUI();
+            } else {
+                playSynthSound("fail");
+                showModal("Not Enough Funds", `You need ¥${rec.cost} to unlock ${rec.name}.`, "🪙");
+            }
+        }
+
+        // --- GLOBAL GAME LOOP & TIME SYSTEM ---
+        let lastTime = Date.now();
+        let seasonTickCount = 0;
+
+        function gameLoop() {
+            let now = Date.now();
+            let dt = (now - lastTime) / 1000.0;
+            lastTime = now;
+
+            // Update patience of existing counter customers
+            let needRender = false;
+            for (let i = 0; i < seats.length; i++) {
+                if (seats[i]) {
+                    let oldState = seats[i].state;
+                    seats[i].update(dt);
+                    if (oldState !== seats[i].state) {
+                        needRender = true;
+                        if (seats[i].state === "LEAVING") {
+                            // Deduct rating penalty for leaving
+                            score = Math.max(0, score - 5);
+                            updateLog(`${seats[i].name} left the counter angry due to wait times.`);
+                            playSynthSound("fail");
+                            
+                            // Abort if actively cooking for them
+                            if (activeSeatIndex === i) {
+                                cancelActiveCooking();
+                            }
+                        }
+                    }
+                }
+            }
+            if (needRender) {
+                renderSeats();
+                updateUI();
+            }
+
+            // Periodic checks for customer spawn (approx every 6 seconds)
+            seasonTickCount += dt;
+            if (seasonTickCount >= 6.5) {
+                seasonTickCount = 0;
+                checkAndSpawnCustomers();
+                
+                // 3% chance season changes on customer arrival checks
+                if (Math.random() < 0.08) {
+                    shiftSeason();
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function shiftSeason() {
+            let keys = Object.keys(SEASONS);
+            let curIndex = keys.indexOf(currentSeasonKey);
+            let nextIndex = (curIndex + 1) % keys.length;
+            currentSeasonKey = keys[nextIndex];
+            
+            // Apply theme colors & particle resets
+            const badge = document.getElementById('season-badge');
+            const statText = document.getElementById('stat-season');
+            const data = SEASONS[currentSeasonKey];
+            
+            statText.innerText = data.name;
+            
+            // Custom styling for season badge
+            if (currentSeasonKey === "SPRING") badge.style.backgroundColor = "#FFB7C5";
+            else if (currentSeasonKey === "SUMMER") badge.style.backgroundColor = "#6BA4FF";
+            else if (currentSeasonKey === "AUTUMN") badge.style.backgroundColor = "#D97706";
+            else if (currentSeasonKey === "WINTER") badge.style.backgroundColor = "#93C5FD";
+
+            showModal("Season Changed!", `The breeze shifts. Welcome to cozy ${data.name}! Unlocked Seasonal garnish: ${data.ingredient}. Include this in dishes for premium seasonal bonuses!`, data.emoji);
+            updateLog(`The season shifted to ${data.name}.`);
+            
+            spawnSeasonalParticles();
+            updateUI();
+        }
+
+        // --- UTILITY LOGGERS & UPDATERS ---
+        function updateLog(msg) {
+            document.getElementById('ui-message').innerText = msg;
+        }
+
+        function updateUI() {
+            document.getElementById('stat-yen').innerText = `¥${yen}`;
+            document.getElementById('stat-score').innerText = `${score} XP`;
+            
+            renderSeats();
+            renderUpgrades();
+            renderRecipes();
+        }
+
+        // Initialize Audio Toggle Action
+        document.getElementById('btn-audio').addEventListener('click', () => {
+            soundOn = !soundOn;
+            document.getElementById('btn-audio').innerText = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+            // Initialize/resume context
+            initAudio();
+        });
+
+        // Setup spacebar shortcut wrapper for boiling pot
+        window.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                if (activeSeatIndex !== null) {
+                    let guest = seats[activeSeatIndex];
+                    if (guest && guest.recipe.station === "ramen" && !document.getElementById('view-ramen').classList.contains('hidden')) {
+                        event.preventDefault(); // Stop webpage scrolling down on spacebar
+                        toggleBoil();
+                    }
+                }
+            }
+        });
+
+        // Run On Start
+        window.onload = function() {
+            spawnSeasonalParticles();
+            checkAndSpawnCustomers();
+            updateUI();
+            
+            // Start real-time loops
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
